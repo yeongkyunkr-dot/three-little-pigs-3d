@@ -44,12 +44,15 @@ header span{font-size:14px;font-weight:500;color:var(--ctrl)}
 #meter div{height:100%;width:0;background:var(--blue);transition:width .06s linear}
 #meterWrap{display:flex;align-items:center;gap:10px;font-size:13px;font-weight:700}
 #note{font-size:14px;font-weight:700;color:#0F1115;background:#fff;padding:4px 8px;pointer-events:none}
+#meter div.calm{background:var(--ctrl)}
+#dbg{position:fixed;right:8px;bottom:84px;z-index:4;background:rgba(15,17,21,.88);color:#fff;font:12px/1.45 ui-monospace,Menlo,monospace;padding:8px 10px;white-space:pre;pointer-events:none;max-width:calc(100vw - 16px)}
 </style>
 <div id="bar">
 <button id="micBtn" type="button" aria-pressed="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span id="micTxt">마이크 켜기</span></button>
 <div id="meterWrap" hidden><span>바람</span><div id="meter"><div id="lvl"></div></div></div>
 <span id="note"></span>
 </div>
+<div id="dbg" hidden></div>
 
 <style>
 #start{position:fixed;inset:0;z-index:5;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center}
@@ -516,7 +519,62 @@ function speak(text) {
 }
 
 /* ---------- microphone: blow detection ---------- */
-let mic = null, floor = 0.01, above = 0, lastBlow = 0, dict = null;
+/* 후~ 불기와 말소리 구분
+   - 후~ 불기: 음높이 없는 넓은 대역 바람 소리 (스펙트럼이 고르게 퍼짐)
+   - 말소리: 성대가 떨려서 음높이(하모닉)가 있음
+   음량 + 음높이 없음 + 고른 스펙트럼이 0.2초 넘게 이어질 때만 '후'로 쳐요.
+   주소 뒤에 ?debug 를 붙이거나 마이크 버튼을 1.5초 꾹 누르면 판정값이 보여요.
+   ?voice=0.5&flat=0.25&hold=0.2 로 기준을 바꿀 수 있어요. */
+const QS = (() => { try { return new URLSearchParams(location.search); } catch (e) { return new URLSearchParams(''); } })();
+const qn = (k, d, lo, hi) => { const v = parseFloat(QS.get(k)); return isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d; };
+const BLOW = { voice: qn('voice', 0.5, 0.1, 0.95), flat: qn('flat', 0.25, 0, 0.9), hold: qn('hold', 0.2, 0.05, 1), gap: 0.08 };
+let debugOn = QS.has('debug');
+let mic = null, floor = 0.01, above = 0, gapT = 0, lastBlow = 0, dict = null, blowCount = 0, dbgT = 0, lastHeard = '';
+const dbgEl = $('dbg');
+function setDebug(on) { debugOn = on; dbgEl.hidden = !on; if (on) showDebug(null); }
+function voicing() {
+  /* 250Hz 위 소리에서 70~700Hz 음높이가 있는지 (정규화 자기상관). 0 = 없음, 1 = 또렷한 음높이 */
+  const x = mic.vbuf, M = x.length >> 1, y = mic.dec, P = mic.pre;
+  P[0] = 0;
+  for (let i = 0; i < M; i++) { const v = (x[2 * i] + x[2 * i + 1]) * 0.5; y[i] = v; P[i + 1] = P[i] + v * v; }
+  if (P[M] < 1e-9) return 0;
+  const sr = ac.sampleRate / 2, lo = Math.max(2, Math.floor(sr / 700)), hi = Math.min(Math.floor(M / 2), Math.ceil(sr / 70));
+  let best = 0;
+  for (let L = lo; L <= hi; L++) {
+    const n = M - L; let s = 0;
+    for (let i = 0; i < n; i++) s += y[i] * y[i + L];
+    const e = Math.sqrt(P[n] * (P[M] - P[L]));
+    if (e > 0) { const r = s / e; if (r > best) best = r; }
+  }
+  return best;
+}
+function flatness() {
+  /* 300~6000Hz 스펙트럼에서 전체 기울기를 빼고 얼마나 고른지. 바람은 높고, 하모닉이 있는 말소리는 낮아요 */
+  const s = mic.spec; mic.an.getFloatFrequencyData(s);
+  const hz = ac.sampleRate / mic.an.fftSize, k0 = Math.max(1, Math.round(300 / hz)), k1 = Math.min(s.length - 1, Math.round(6000 / hz));
+  const n = k1 - k0 + 1; if (n < 8) return 0;
+  let sx = 0, sy = 0, sxx = 0, sxy = 0;
+  for (let k = k0; k <= k1; k++) { const lx = Math.log(k), d = Math.max(-160, s[k]); sx += lx; sy += d; sxx += lx * lx; sxy += lx * d; }
+  const b = (n * sxy - sx * sy) / ((n * sxx - sx * sx) || 1), a = (sy - b * sx) / n;
+  let lg = 0, ar = 0;
+  for (let k = k0; k <= k1; k++) { const r = (Math.max(-160, s[k]) - (a + b * Math.log(k))) * 0.2302585; lg += r; ar += Math.exp(r); }
+  return Math.exp(lg / n) / (ar / n);
+}
+function showDebug(d) {
+  if (!debugOn) return;
+  if (!d) {
+    dbgEl.textContent = '판정값 (마이크 버튼 꾹 = 닫기)\n' + (mode === 'mic' ? '소리를 기다리는 중…' : mode === 'dict' ? '말 인식 모드\n마지막으로 들은 말: "' + lastHeard + '"\n인정된 후 ' + blowCount + '번' : '마이크가 꺼져 있어요');
+    return;
+  }
+  const ok = (v) => v ? '✓' : '·';
+  dbgEl.textContent =
+    '음량   ' + d.rms.toFixed(3) + ' / 기준 ' + d.thr.toFixed(3) + ' ' + ok(d.loud) + '\n' +
+    '음높이 ' + d.voice.toFixed(2) + ' (말소리 ≥ ' + BLOW.voice.toFixed(2) + ') ' + ok(d.loud && d.voice < BLOW.voice) + '\n' +
+    '평탄도 ' + d.flat.toFixed(2) + ' (바람 > ' + BLOW.flat.toFixed(2) + ') ' + ok(d.loud && d.flat > BLOW.flat) + '\n' +
+    '판정   ' + (d.quiet ? '효과음 중이라 쉬는 중' : d.blowy ? '바람 소리 ✓' : d.loud ? (d.voice >= BLOW.voice ? '말소리라 무시' : '바람 아님') : '조용') + '\n' +
+    '지속   ' + above.toFixed(2) + 's / ' + BLOW.hold.toFixed(2) + 's\n' +
+    '인정된 후 ' + blowCount + '번';
+}
 try { if (window.claude && window.claude.use) window.claude.use('dictation').then((d) => { dict = d; }).catch(() => {}); } catch (e) {}
 async function startMic() {
   audio();
@@ -525,9 +583,14 @@ async function startMic() {
     const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: false, autoGainControl: false } });
     const src = ac.createMediaStreamSource(stream);
     const hp = ac.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 60;
-    const an = ac.createAnalyser(); an.fftSize = 1024; an.smoothingTimeConstant = 0.2;
+    const an = ac.createAnalyser(); an.fftSize = 2048; an.smoothingTimeConstant = 0.2;
     src.connect(hp); hp.connect(an);
-    mic = { stream, an, buf: new Float32Array(an.fftSize) };
+    /* 음높이 찾기용: 250Hz 아래 바람 덜컹거림은 빼고 봐요 */
+    const hv1 = ac.createBiquadFilter(); hv1.type = 'highpass'; hv1.frequency.value = 250;
+    const hv2 = ac.createBiquadFilter(); hv2.type = 'highpass'; hv2.frequency.value = 250;
+    const av = ac.createAnalyser(); av.fftSize = 2048; av.smoothingTimeConstant = 0;
+    src.connect(hv1); hv1.connect(hv2); hv2.connect(av);
+    mic = { stream, an, av, buf: new Float32Array(an.fftSize), vbuf: new Float32Array(av.fftSize), dec: new Float32Array(av.fftSize >> 1), pre: new Float32Array((av.fftSize >> 1) + 1), spec: new Float32Array(an.frequencyBinCount) };
     return true;
   } catch (e) { micErr = e && e.name || 'Error'; return false; }
 }
@@ -546,13 +609,19 @@ function micTick(dt) {
   const rms = Math.sqrt(sum / mic.buf.length);
   if (rms < floor * 2.5) floor = floor * 0.985 + rms * 0.015;
   const thr = Math.max(0.045, floor * 5);
+  const now = performance.now(), quiet = now < quietUntil, loud = rms > thr;
+  let voice = 0, flat = 0;
+  if (rms > thr * 0.6) { mic.av.getFloatTimeDomainData(mic.vbuf); voice = voicing(); flat = flatness(); }
+  const blowy = loud && voice < BLOW.voice && flat > BLOW.flat;
   ui.lvl.style.width = Math.min(100, (rms / (thr * 2)) * 100) + '%';
-  const now = performance.now();
-  if (now < quietUntil) { above = 0; return; }
-  if (rms > thr) {
-    above += dt;
-    if (above > 0.07 && now - lastBlow > 450) { lastBlow = now; press(Math.min(2, rms / thr - 0.5)); }
-  } else above = 0;
+  ui.lvl.classList.toggle('calm', !blowy);
+  dbgT += dt; if (debugOn && dbgT > 0.1) { dbgT = 0; showDebug({ rms, thr, loud, voice, flat, blowy, quiet }); }
+  if (quiet) { above = 0; gapT = 0; return; }
+  if (blowy) {
+    above += dt; gapT = 0;
+    if (above >= BLOW.hold && now - lastBlow > 450) { lastBlow = now; blowCount++; press(Math.min(2, rms / thr - 0.5)); }
+  } else if (loud && voice >= BLOW.voice) { above = 0; gapT = 0; }
+  else if (above > 0) { gapT += dt; if (gapT > BLOW.gap) { above = 0; gapT = 0; } }
 }
 function micOn() {
   ui.micBtn.classList.add('live'); ui.micBtn.setAttribute('aria-pressed', 'true');
@@ -562,13 +631,23 @@ function micOn() {
 function startDictation() {
   if (!dict) return false;
   try {
-    dict.onPartial(() => { if (phase !== 'wait') press(1); });
-    dict.onFinal(() => {});
+    /* 말 인식 모드: 아무 말에나 반응하지 않고 '후'처럼 들린 말에만 반응해요 */
+    let heard = 0;
+    const count = (t) => ((t || '').match(/후|훗|훅|푸|hoo|who|huh|pooh/gi) || []).length;
+    const onText = (p, fin) => {
+      const t = (p && p.text) || ''; lastHeard = t.slice(-20);
+      const c = count(t);
+      if (c > heard && phase !== 'wait') { blowCount++; press(1); }
+      heard = fin ? 0 : c;
+      if (debugOn) showDebug(null);
+    };
+    dict.onPartial((p) => onText(p, false));
+    dict.onFinal((p) => onText(p, true));
     dict.onState(({ state }) => { if (state === 'idle' && mode === 'dict') { ui.micTxt.textContent = '다시 듣기'; ui.micBtn.classList.remove('live'); } });
     dict.start().catch(() => { ui.note.textContent = '마이크를 쓸 수 없어요. 눌러서 놀아요'; });
     mode = 'dict';
     ui.micBtn.classList.add('live'); ui.micTxt.textContent = '"후~" 말해 봐요';
-    ui.note.textContent = '이 창에선 소리 대신 말을 알아들어요';
+    ui.note.textContent = '이 창에선 "후~"라고 소리 내면 알아들어요';
     return true;
   } catch (e) { return false; }
 }
@@ -594,8 +673,13 @@ function begin(withMic) {
 }
 $('goMic').addEventListener('click', () => begin(true));
 $('goTap').addEventListener('click', () => begin(false));
-ui.micBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
-ui.micBtn.addEventListener('click', (e) => { e.stopPropagation(); askMic(); });
+let lpTimer = 0, lpFired = false;
+const lpClear = () => { clearTimeout(lpTimer); lpTimer = 0; };
+ui.micBtn.addEventListener('pointerdown', (e) => { e.stopPropagation(); lpFired = false; lpClear(); lpTimer = setTimeout(() => { lpFired = true; setDebug(!debugOn); }, 1500); });
+['pointerup', 'pointerleave', 'pointercancel'].forEach((t) => ui.micBtn.addEventListener(t, lpClear));
+ui.micBtn.addEventListener('contextmenu', (e) => e.preventDefault());
+ui.micBtn.addEventListener('click', (e) => { e.stopPropagation(); if (lpFired) { lpFired = false; return; } askMic(); });
+setDebug(debugOn);
 canvas.addEventListener('pointerdown', (e) => { e.preventDefault(); press(1); });
 window.addEventListener('keydown', (e) => {
   if (e.metaKey || e.ctrlKey || e.altKey || e.key === 'Escape') return;
