@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>몬테소리 악기 놀이</title>
+<meta name="claude:search" content="걸음마 아기가 스스로 악기를 골라 두드리며 노는 음악 놀이 페이지입니다. 선반에서 실로폰, 북, 마라카스, 트럼펫 그림을 눌러 고르면 화면 가득 그 악기가 놓이고, 막대·북면·마라카스·피스톤을 누르거나 키보드를 아무렇게나 쳐도 소리가 납니다. 몬테소리 교구처럼 차분한 색, 적은 선택지, 누른 자리에서 바로 일어나는 반응으로 만들었고 보호자 설정은 길게 눌러야 열립니다. 아기 피아노, 유아 실로폰, 장난감 악기 앱과 비슷합니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
+<style>
+/* VOICE: 몬테소리 교구장처럼 차분하고 정돈된. 칭찬·점수·캐릭터 없음.
+   IDEA: 낮은 선반에서 아기가 악기를 직접 꺼내 바닥 매트 위에 놓고 두드린다.
+   PICTURE: 실제 모양을 닮은 악기 하나가 화면 가득. 반응은 누른 그 자리에서만.
+   COLOUR and TYPE: 세이지빛 회백색 바탕, 나무·금관·붉은 북의 사물 색, 음마다 고정색. Jua.
+   LAYOUT: 가로는 왼쪽 선반 + 오른쪽 매트, 세로는 위 매트 + 아래 선반. 보호자 버튼은 구석에 작게. */
+:root{color-scheme:light dark;--bg:light-dark(#eef2ef,#1c2421);--mat:light-dark(#f7f9f7,#242e2a);--shelf:light-dark(#e1e8e3,#151c19);--tile:light-dark(#ffffff,#2d3833);--ink:light-dark(#26302b,#e9efeb);--soft:light-dark(#55625b,#aebbb4);--ring:light-dark(#3e6b57,#9fd3b9);--wood:#c9a27a;--woodd:#a37b52}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Jua",system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow:hidden;overscroll-behavior:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+button{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-xylo" viewBox="0 0 120 90">
+      <path d="M8 26 L112 34 L112 58 L8 66Z" fill="#c9a27a"/><path d="M8 26 L112 34 L112 38 L8 31Z" fill="#a37b52"/><path d="M8 60 L112 54 L112 58 L8 66Z" fill="#a37b52"/>
+      <g stroke="rgba(0,0,0,.12)" stroke-width="1"><rect x="14" y="10" width="10" height="70" rx="3" fill="#e5675f"/><rect x="27" y="12" width="10" height="66" rx="3" fill="#ee9a4d"/><rect x="40" y="14" width="10" height="62" rx="3" fill="#f2c94c"/><rect x="53" y="16" width="10" height="58" rx="3" fill="#6fbf73"/><rect x="66" y="18" width="10" height="54" rx="3" fill="#4fa3d9"/><rect x="79" y="20" width="10" height="50" rx="3" fill="#5b6fd1"/><rect x="92" y="22" width="10" height="46" rx="3" fill="#9b7fd1"/><rect x="105" y="24" width="9" height="42" rx="3" fill="#e07aa5"/></g>
+    </symbol>
+    <symbol id="i-drum" viewBox="0 0 200 180">
+      <path d="M20 62 v70 a80 26 0 0 0 160 0 v-70z" fill="#c8453e"/>
+      <path d="M20 62 v70 a80 26 0 0 0 160 0 v-70" fill="none" stroke="#8a2e2e" stroke-width="5"/>
+      <path d="M28 70 l24 78 l24 -72 l24 80 l24 -80 l24 72 l24 -78" fill="none" stroke="#f3efe6" stroke-width="3" stroke-linejoin="round" opacity=".85"/>
+      <path d="M20 128 a80 26 0 0 0 160 0" fill="none" stroke="#8a2e2e" stroke-width="9"/>
+      <ellipse cx="100" cy="62" rx="80" ry="26" fill="#f3efe6" stroke="#8a2e2e" stroke-width="9"/>
+    </symbol>
+    <symbol id="i-maraca" viewBox="0 0 100 210">
+      <rect x="42" y="102" width="16" height="100" rx="8" fill="#c9a27a"/><rect x="42" y="102" width="6" height="100" rx="3" fill="#a37b52" opacity=".5"/>
+      <ellipse cx="50" cy="60" rx="40" ry="54" fill="currentColor"/>
+      <path d="M14 46 q36 14 72 0M11 66 q39 14 78 0" fill="none" stroke="#f3efe6" stroke-width="6" stroke-linecap="round" opacity=".9"/>
+      <ellipse cx="36" cy="34" rx="9" ry="14" fill="#fff" opacity=".28"/>
+    </symbol>
+    <symbol id="i-trumpet" viewBox="0 0 520 200">
+      <rect x="8" y="90" width="34" height="20" rx="6" fill="#c99a2e"/>
+      <rect x="40" y="94" width="330" height="12" rx="6" fill="#e2b33c"/>
+      <rect x="140" y="146" width="200" height="12" rx="6" fill="#e2b33c"/>
+      <path d="M140 152 a22 22 0 0 1 0 -46" fill="none" stroke="#e2b33c" stroke-width="12"/>
+      <g fill="#e2b33c" stroke="#a97a12" stroke-width="3"><rect x="156" y="62" width="28" height="100" rx="8"/><rect x="226" y="62" width="28" height="100" rx="8"/><rect x="296" y="62" width="28" height="100" rx="8"/></g>
+      <g fill="#c99a2e"><rect x="163" y="36" width="14" height="28" rx="4"/><rect x="233" y="36" width="14" height="28" rx="4"/><rect x="303" y="36" width="14" height="28" rx="4"/></g>
+      <path d="M366 94 C430 92 470 60 506 26 L506 174 C470 140 430 108 366 106Z" fill="#e2b33c"/>
+      <ellipse cx="506" cy="100" rx="9" ry="74" fill="#c99a2e"/>
+      <path d="M380 97 C430 95 462 70 494 44" fill="none" stroke="#fff3c4" stroke-width="5" stroke-linecap="round" opacity=".7"/>
+    </symbol>
+  </defs>
+</svg>
+
+<style>
+.app{height:100vh;height:100dvh;display:grid;grid-template-columns:auto minmax(0,1fr);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.shelf{display:flex;flex-direction:column;justify-content:center;gap:clamp(6px,1.6vh,14px);padding:clamp(8px,2vh,18px);background:var(--shelf)}
+.tile{width:clamp(48px,12.6vh,110px);aspect-ratio:1;border:0;border-radius:24px;background:var(--tile);display:grid;place-items:center;padding:12%;cursor:pointer;box-shadow:0 4px 0 rgba(38,48,43,.12);transition:transform .2s ease,box-shadow .2s ease}
+.tile svg{width:100%;height:100%;color:#e5675f}
+.tile[aria-pressed=true]{box-shadow:0 0 0 4px var(--ring),0 8px 0 rgba(38,48,43,.12);transform:translateY(-3px)}
+.tile:focus-visible{outline:3px solid var(--ink);outline-offset:4px}
+@media (orientation:portrait){
+  .app{grid-template-columns:none;grid-template-rows:minmax(0,1fr) auto}
+  .shelf{grid-row:2;flex-direction:row;justify-content:space-evenly}
+  .tile{width:clamp(44px,14vw,104px);border-radius:18px}
+}
+</style>
+<div class="app">
+<nav class="shelf" id="shelf" aria-label="악기 고르기">
+  <button class="tile" type="button" data-inst="xylo" aria-pressed="true" aria-label="실로폰"><svg aria-hidden="true"><use href="#i-xylo"/></svg></button>
+  <button class="tile" type="button" data-inst="drum" aria-pressed="false" aria-label="북"><svg aria-hidden="true"><use href="#i-drum"/></svg></button>
+  <button class="tile" type="button" data-inst="maraca" aria-pressed="false" aria-label="마라카스"><svg aria-hidden="true"><use href="#i-maraca"/></svg></button>
+  <button class="tile" type="button" data-inst="trumpet" aria-pressed="false" aria-label="트럼펫"><svg aria-hidden="true"><use href="#i-trumpet"/></svg></button>
+  <button class="tile" type="button" data-inst="band" aria-pressed="false" aria-label="다 함께 합주"><svg viewBox="0 0 100 100" aria-hidden="true"><use href="#i-xylo" x="0" y="4" width="48" height="40"/><use href="#i-drum" x="54" y="2" width="44" height="42"/><use href="#i-maraca" x="8" y="52" width="32" height="46" style="color:#e5675f"/><use href="#i-trumpet" x="44" y="60" width="56" height="28"/></svg></button>
+  <button class="tile" type="button" data-inst="echo" aria-pressed="false" aria-label="북 따라 치기"><svg viewBox="0 0 100 100" aria-hidden="true"><use href="#i-drum" x="0" y="44" width="40" height="36"/><use href="#i-drum" x="38" y="30" width="62" height="56"/><path d="M14 34 q16 -22 40 -14" fill="none" stroke="#3e6b57" stroke-width="5" stroke-linecap="round"/><path d="M48 12 l8 8 l-10 5" fill="none" stroke="#3e6b57" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+</nav>
+
+<style>
+.mat{position:relative;background:var(--mat);margin:clamp(6px,1.6vmin,16px);border-radius:28px;container-type:size;overflow:hidden}
+.stage{position:absolute;inset:0;display:grid;place-items:center;padding:clamp(14px,4cqmin,40px)}
+.song{position:absolute;top:12px;left:0;right:0;display:flex;justify-content:center;flex-wrap:wrap;gap:5px;padding:0 72px;pointer-events:none}
+.song i{width:10px;height:10px;border-radius:50%;opacity:.3;transition:transform .2s,opacity .2s}
+.song i.done{opacity:.75}.song i.on{opacity:1;transform:scale(1.5)}
+.hit-target{border:0;padding:0;background:none;cursor:pointer;touch-action:none}
+.hit-target:focus-visible{outline:3px solid var(--ink);outline-offset:4px}
+.pbtn{position:absolute;top:10px;right:10px;width:44px;height:44px;border-radius:22px;border:0;background:transparent;color:var(--soft);display:grid;place-items:center;cursor:pointer;z-index:3}
+.pbtn svg{width:30px;height:30px}
+.pbtn .prog{transition:stroke-dashoffset 1.2s linear}
+.pbtn.hold .prog{stroke-dashoffset:0}
+.ptip{position:absolute;top:58px;right:12px;font-family:system-ui,-apple-system,"Apple SD Gothic Neo",sans-serif;font-size:13px;color:var(--soft);background:var(--tile);padding:6px 10px;border-radius:10px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:3}
+.ptip.show{opacity:1}
+</style>
+<main class="mat" id="mat">
+  <div class="song" id="song" aria-hidden="true"></div>
+  <div class="stage" id="stage"></div>
+  <button class="pbtn" id="pbtn" type="button" aria-label="보호자 설정: 길게 누르세요">
+    <svg viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="12" fill="none" stroke="currentColor" stroke-width="2" opacity=".35"/><circle class="prog" cx="15" cy="15" r="12" fill="none" stroke="currentColor" stroke-width="3" stroke-dasharray="75.4" stroke-dashoffset="75.4" transform="rotate(-90 15 15)"/><circle cx="10" cy="15" r="1.8" fill="currentColor"/><circle cx="15" cy="15" r="1.8" fill="currentColor"/><circle cx="20" cy="15" r="1.8" fill="currentColor"/></svg>
+  </button>
+  <div class="ptip" id="ptip">보호자 설정은 길게 누르세요</div>
+</main>
+</div>
+
+<style>
+/* 실로폰 */
+.xy{position:relative;width:min(100cqw - 40px,(100cqh - 40px)*1.75);aspect-ratio:1.75}
+.xy .rail{position:absolute;left:0;right:0;height:9%;background:var(--wood);border-radius:10px;box-shadow:inset 0 -4px 0 var(--woodd)}
+.xy .bars{position:absolute;inset:0 4%;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:2.2%;align-items:center}
+.bar{height:100%;border-radius:14px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:7%;font-size:clamp(16px,5.5cqmin,34px);color:#26302b;box-shadow:inset 0 -7px 0 rgba(0,0,0,.12),inset 0 5px 0 rgba(255,255,255,.3),0 5px 0 rgba(38,48,43,.15);transition:transform .1s ease,filter .1s}
+.bar.hit{transform:translateY(5px);filter:brightness(1.12);transition:none}
+/* 북 */
+.dr{display:flex;align-items:flex-end;justify-content:center;gap:6%;width:min(100cqw - 40px,(100cqh - 40px)*1.9)}
+.drum{position:relative;flex:none}
+.drum svg{width:100%;height:auto;display:block}
+.drum.big{width:52%}.drum.small{width:36%}
+.drum .rip{position:absolute;left:10%;right:10%;top:20.5%;aspect-ratio:160/52;border-radius:50%;border:4px solid rgba(138,46,46,.45);opacity:0;pointer-events:none}
+.drum.hit svg{animation:thump .22s ease}.drum.hit .rip{animation:rip .6s ease-out}
+@keyframes thump{40%{transform:scale(.97,.95) translateY(2%)}}
+@keyframes rip{0%{transform:scale(.2);opacity:.9}100%{transform:scale(1);opacity:0}}
+/* 마라카스 */
+.mr{display:flex;justify-content:center;align-items:center;gap:10%;height:min(100cqh - 30px,(100cqw - 40px)*.9)}
+.maraca{height:100%;aspect-ratio:100/210}
+.maraca svg{width:100%;height:100%;display:block;transform-origin:50% 90%}
+.maraca.l svg{transform:rotate(-14deg);color:#e5675f}.maraca.r svg{transform:rotate(14deg);color:#4fa3d9}
+.maraca.l.hit svg{animation:shakeL .36s ease}.maraca.r.hit svg{animation:shakeR .36s ease}
+@keyframes shakeL{25%{transform:rotate(-26deg)}55%{transform:rotate(-4deg)}80%{transform:rotate(-20deg)}}
+@keyframes shakeR{25%{transform:rotate(26deg)}55%{transform:rotate(4deg)}80%{transform:rotate(20deg)}}
+/* 트럼펫 */
+.tp{position:relative;width:min(100cqw - 40px,(100cqh - 40px)*2.6);aspect-ratio:2.6}
+.tp>svg{position:absolute;inset:0;width:100%;height:100%}
+.valve{position:absolute;top:2%;width:13%;aspect-ratio:1;margin-left:-6.5%;border-radius:50%;box-shadow:inset 0 -6px 0 rgba(0,0,0,.15),inset 0 5px 0 rgba(255,255,255,.35),0 5px 0 rgba(38,48,43,.18);display:grid;place-items:center;font-size:clamp(16px,4.5cqmin,30px);color:#26302b;transition:transform .1s}
+.valve.hit{transform:translateY(8%);transition:none}
+.bell{position:absolute;left:70%;top:6%;width:30%;height:88%;border-radius:40% 50% 50% 40%}
+.waves{position:absolute;left:98%;top:20%;width:14%;height:60%;pointer-events:none;opacity:0}
+.tp.hit .waves{animation:wave .7s ease-out}
+@keyframes wave{0%{opacity:.9;transform:translateX(-20%)}100%{opacity:0;transform:translateX(30%)}}
+.tp.hit>svg{animation:toot .3s ease}
+@keyframes toot{40%{transform:scale(1.02)}}
+@media (orientation:portrait){.tp{width:min(100cqw - 24px,(100cqh - 40px)*2.6)}}
+/* 다 함께 */
+.band{width:100%;height:100%;display:grid;grid-template-rows:minmax(0,1fr) auto;gap:10px;border-radius:22px}
+.seats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4%;align-items:center;align-content:center;padding:0 2%}
+.seat{display:grid;place-items:center;transition:opacity .4s ease,transform .3s ease}
+.seat svg{width:100%;max-height:min(58cqh,260px);display:block;transform-origin:50% 80%}
+.seat[data-s=maraca] svg{max-height:min(60cqh,280px)}
+.band.playing .seat{opacity:.28}
+.band.playing .seat.on{opacity:1;transform:translateY(-4%)}
+.seat.hit svg{animation:bop .3s ease}
+@keyframes bop{40%{transform:scale(1.07) rotate(-2deg)}}
+.band .cue{font-family:system-ui,-apple-system,"Apple SD Gothic Neo",sans-serif;font-size:14px;color:var(--soft);text-align:center;transition:opacity .3s}
+.band.playing .cue{opacity:0}
+/* 따라 치기 */
+.ec{display:flex;align-items:flex-end;justify-content:center;gap:7%;width:min(100cqw - 40px,(100cqh - 40px)*1.9)}
+.lead{position:relative;width:32%;flex:none;transition:opacity .3s}
+.lead svg,.me svg{width:100%;height:auto;display:block}
+.me{position:relative;width:52%;flex:none}
+.lead .rip,.me .rip,.me .turn{position:absolute;left:10%;right:10%;top:20.5%;aspect-ratio:160/52;border-radius:50%;pointer-events:none}
+.lead .rip,.me .rip{border:4px solid rgba(138,46,46,.45);opacity:0}
+.lead.hit svg,.me.hit svg{animation:thump .22s ease}.lead.hit .rip,.me.hit .rip{animation:rip .6s ease-out}
+.me .turn{border:6px solid var(--ring);opacity:0;transform:scale(1.08)}
+.me.myturn .turn{animation:turn 1.8s ease-in-out infinite}
+@keyframes turn{0%,100%{opacity:.25}50%{opacity:.85}}
+.ec.leading .lead{filter:drop-shadow(0 0 10px color-mix(in srgb,var(--ring) 60%,transparent))}
+.ec.waiting .lead{opacity:.55}
+@media (prefers-reduced-motion:reduce){.me.myturn .turn{opacity:.7}}
+@media (orientation:portrait){.seats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8% 6%}.seat svg{max-height:min(30cqh,220px)}}
+</style>
+
+<style>
+.panel{position:fixed;inset:0;display:none;place-items:center;background:rgba(20,28,24,.5);z-index:10;font-family:system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+.panel.show{display:grid}
+.card{background:var(--tile);color:var(--ink);border-radius:22px;padding:20px 22px;width:min(92vw,380px);max-height:92dvh;overflow:auto;display:grid;gap:14px}
+.card h2{margin:0;font:22px/1.2 "Jua",sans-serif}
+.card label{display:grid;gap:6px;font-size:14px;color:var(--soft)}
+.card select{height:44px;border-radius:12px;border:1px solid color-mix(in srgb,var(--ink) 20%,transparent);background:var(--mat);color:var(--ink);font-size:16px;padding:0 10px}
+.card input[type=range]{accent-color:var(--ring);height:32px}
+.card .row{display:flex;gap:10px;flex-wrap:wrap}
+.card button{height:44px;border-radius:22px;border:0;padding:0 18px;font-size:15px;cursor:pointer;background:var(--mat);color:var(--ink)}
+.card button.primary{background:var(--ring);color:var(--tile)}
+.card p{margin:0;font-size:13px;color:var(--soft);line-height:1.5}
+.rest{position:fixed;inset:0;display:none;place-items:center;background:color-mix(in srgb,var(--bg) 88%,#000);z-index:9;text-align:center}
+.rest.show{display:grid}
+.rest svg{width:110px;height:110px}
+.rest h2{margin:10px 0 4px;font-size:30px;font-weight:400}
+.rest p{margin:0 0 20px;font-family:system-ui,sans-serif;font-size:14px;color:var(--soft)}
+.rest button{position:relative;height:48px;padding:0 22px;border-radius:24px;border:0;background:var(--tile);color:var(--ink);font-size:16px;cursor:pointer;overflow:hidden}
+.rest button::after{content:"";position:absolute;left:0;bottom:0;height:4px;width:0;background:var(--ring);transition:width 1.2s linear}
+.rest button.hold::after{width:100%}
+</style>
+<div class="panel" id="panel" role="dialog" aria-modal="true" aria-labelledby="ptitle">
+  <div class="card">
+    <h2 id="ptitle">보호자 설정</h2>
+    <label>놀이 방식
+      <select id="mode"><option value="free">자유 연주</option><option value="twinkle">반짝반짝 작은 별</option><option value="plane">떴다 떴다 비행기</option></select>
+    </label>
+    <p>동요를 고르면 실로폰과 트럼펫은 어디를 눌러도 노래의 다음 음이 나요. 북과 마라카스는 늘 자유롭게 울려요. '다 함께'는 실로폰·북·마라카스·트럼펫이 차례로 들어온 뒤 반짝반짝 작은 별을 합주해요(약 25초). '따라 치기'는 작은 북이 먼저 치면 아기가 큰 북으로 따라 치고, 작은 북이 아기 리듬을 그대로 받아 쳐요.</p>
+    <label>소리 크기 <input id="vol" type="range" min="0" max="100" value="55"></label>
+    <label>쉬는 시간
+      <select id="restsel"><option value="0">끄기</option><option value="10">10분 뒤</option><option value="15">15분 뒤</option><option value="20">20분 뒤</option></select>
+    </label>
+    <div class="row"><button class="primary" id="close" type="button">닫기</button><button id="fs" type="button">전체 화면</button></div>
+    <p>소리·점수·보상 없이, 연타해도 0.2초에 한 번만 반응해요. 휴대폰은 전체 화면 대신 아이폰 '사용법 유도', 안드로이드 '앱 고정'을 쓰면 아기가 화면 밖으로 나가지 않아요.</p>
+  </div>
+</div>
+<div class="rest" id="rest" role="dialog" aria-modal="true" aria-label="쉬는 시간">
+  <div>
+    <svg viewBox="0 0 100 100" aria-hidden="true"><path d="M62 14a38 38 0 1 0 24 58A32 32 0 0 1 62 14z" fill="#f2c94c"/></svg>
+    <h2>오늘은 여기까지</h2>
+    <p>악기도 쉬어요.</p>
+    <button id="again" type="button">보호자: 길게 눌러 다시 놀기</button>
+  </div>
+</div>
+
+<script>
+{
+const NOTES=[
+  {n:'도',f:261.63,c:'#e5675f'},{n:'레',f:293.66,c:'#ee9a4d'},{n:'미',f:329.63,c:'#f2c94c'},{n:'파',f:349.23,c:'#6fbf73'},
+  {n:'솔',f:392.00,c:'#4fa3d9'},{n:'라',f:440.00,c:'#7d8fe0'},{n:'시',f:493.88,c:'#a68ad8'},{n:'도',f:523.25,c:'#e07aa5'}];
+const SONGS={
+  twinkle:[0,0,4,4,5,5,4,3,3,2,2,1,1,0,4,4,3,3,2,2,1,4,4,3,3,2,2,1,0,0,4,4,5,5,4,3,3,2,2,1,1,0],
+  plane:[2,1,0,1,2,2,2,1,1,1,2,4,4,2,1,0,1,2,2,2,1,1,2,1,0]};
+const VALVES=[0,2,4,7]; /* 트럼펫: 피스톤 3개 = 도·미·솔, 나팔 = 높은 도 */
+const $=id=>document.getElementById(id);
+const stage=$('stage'),shelf=$('shelf'),songEl=$('song'),modeEl=$('mode'),volEl=$('vol'),restSel=$('restsel'),panel=$('panel'),restEl=$('rest');
+const store={get(k,d){try{return localStorage.getItem('dore_'+k)??d}catch(e){return d}},set(k,v){try{localStorage.setItem('dore_'+k,v)}catch(e){}}};
+
+/* ---------- 소리 ---------- */
+let ctx=null,master=null,noise=null;
+function audio(){
+  if(!ctx){const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return null;
+    ctx=new AC();const comp=ctx.createDynamicsCompressor();master=ctx.createGain();master.connect(comp);comp.connect(ctx.destination);setVol()}
+  if(ctx.state==='suspended')ctx.resume().catch(()=>{});
+  return ctx;
+}
+function setVol(){if(master)master.gain.value=(volEl.value/100)*0.35}
+function env(a,t,peak,att,len){const g=a.createGain();g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(peak,t+att);g.gain.exponentialRampToValueAtTime(0.0001,t+len);g.connect(master);return g}
+function osc(a,t,type,f,dest,len){const o=a.createOscillator();o.type=type;o.frequency.value=f;o.connect(dest);o.start(t);o.stop(t+len+0.05);return o}
+function noiseBuf(a){if(!noise){noise=a.createBuffer(1,a.sampleRate,a.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}return noise}
+function burst(a,t,len,type,freq,peak){const s=a.createBufferSource();s.buffer=noiseBuf(a);const fl=a.createBiquadFilter();fl.type=type;fl.frequency.value=freq;fl.Q.value=1.2;s.connect(fl);fl.connect(env(a,t,peak,0.008,len));s.start(t,Math.random()*0.5);s.stop(t+len+0.03)}
+const SND={
+  xylo(f){const a=audio();if(!a)return;const t=a.currentTime;const g=env(a,t,0.9,0.01,1.4);osc(a,t,'sine',f,g,1.4);osc(a,t,'sine',f*4,env(a,t,0.22,0.005,0.25),0.3)},
+  drum(f){const a=audio();if(!a)return;const t=a.currentTime;const o=osc(a,t,'sine',f*1.9,env(a,t,1,0.005,0.6),0.6);o.frequency.setValueAtTime(f*1.9,t);o.frequency.exponentialRampToValueAtTime(f,t+0.12);burst(a,t,0.05,'bandpass',1800,0.22)},
+  maraca(k){const a=audio();if(!a)return;const t=a.currentTime,fq=4400+k*900;burst(a,t,0.09,'highpass',fq,0.55);burst(a,t+0.13,0.11,'highpass',fq,0.42)},
+  trumpet(f){const a=audio();if(!a)return;const t=a.currentTime;
+    const g=a.createGain();g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.4,t+0.05);g.gain.setValueAtTime(0.4,t+0.35);g.gain.exponentialRampToValueAtTime(0.0001,t+0.75);g.connect(master);
+    const fl=a.createBiquadFilter();fl.type='lowpass';fl.Q.value=2;fl.frequency.setValueAtTime(f*1.5,t);fl.frequency.linearRampToValueAtTime(f*5,t+0.06);fl.frequency.linearRampToValueAtTime(f*3.5,t+0.4);fl.connect(g);
+    const o=osc(a,t,'sawtooth',f,fl,0.8);const v=a.createOscillator();v.frequency.value=5.5;const vg=a.createGain();vg.gain.setValueAtTime(0,t);vg.gain.linearRampToValueAtTime(f*0.006,t+0.25);v.connect(vg);vg.connect(o.frequency);v.start(t);v.stop(t+0.8)}
+};
+
+/* ---------- 악기 화면 ---------- */
+const VIEWS={
+  xylo:()=>`<div class="xy"><div class="rail" style="top:22%"></div><div class="rail" style="top:69%"></div><div class="bars">${
+    NOTES.map((t,i)=>`<button type="button" class="hit-target bar" data-t="${i}" style="background:${t.c};height:${100-i*4}%" aria-label="${t.n}">${t.n}</button>`).join('')}</div></div>`,
+  drum:()=>`<div class="dr">
+    <button type="button" class="hit-target drum big" data-t="0" aria-label="큰북"><svg viewBox="0 0 200 180" aria-hidden="true"><use href="#i-drum"/></svg><span class="rip"></span></button>
+    <button type="button" class="hit-target drum small" data-t="1" aria-label="작은북"><svg viewBox="0 0 200 180" aria-hidden="true"><use href="#i-drum"/></svg><span class="rip"></span></button></div>`,
+  maraca:()=>`<div class="mr">
+    <button type="button" class="hit-target maraca l" data-t="0" aria-label="빨간 마라카스"><svg viewBox="0 0 100 210" aria-hidden="true"><use href="#i-maraca"/></svg></button>
+    <button type="button" class="hit-target maraca r" data-t="1" aria-label="파란 마라카스"><svg viewBox="0 0 100 210" aria-hidden="true"><use href="#i-maraca"/></svg></button></div>`,
+  trumpet:()=>`<div class="tp" id="tp"><svg viewBox="0 0 520 200" aria-hidden="true"><use href="#i-trumpet"/></svg>
+    ${[170,240,310].map((x,k)=>`<button type="button" class="hit-target valve" data-t="${k}" style="left:${x/520*100}%;background:${NOTES[VALVES[k]].c}" aria-label="${NOTES[VALVES[k]].n}">${NOTES[VALVES[k]].n}</button>`).join('')}
+    <button type="button" class="hit-target bell" data-t="3" aria-label="나팔, 높은 도"></button>
+    <svg class="waves" viewBox="0 0 60 120" aria-hidden="true"><g fill="none" stroke="#c99a2e" stroke-width="5" stroke-linecap="round"><path d="M8 40 q12 20 0 40"/><path d="M24 26 q20 34 0 68"/><path d="M40 12 q28 48 0 96"/></g></svg></div>`,
+  band:()=>`<button type="button" class="hit-target band" data-t="0" aria-label="다 함께 합주 듣기"><div class="seats">
+    <div class="seat" data-s="xylo"><svg viewBox="0 0 120 90"><use href="#i-xylo"/></svg></div>
+    <div class="seat" data-s="drum"><svg viewBox="0 0 200 180"><use href="#i-drum"/></svg></div>
+    <div class="seat" data-s="maraca"><svg viewBox="0 0 210 210" style="color:#e5675f"><use href="#i-maraca" x="0" width="100" height="210"/><use href="#i-maraca" x="110" width="100" height="210" style="color:#4fa3d9"/></svg></div>
+    <div class="seat" data-s="trumpet"><svg viewBox="0 0 520 200"><use href="#i-trumpet"/></svg></div></div>
+    <span class="cue">누르면 악기가 하나씩 들어오고, 마지막엔 다 함께 연주해요</span></button>`,
+  echo:()=>`<div class="ec" id="ec">
+    <div class="lead" id="lead" aria-hidden="true"><svg viewBox="0 0 200 180"><use href="#i-drum"/></svg><span class="rip"></span></div>
+    <button type="button" class="hit-target me" id="me" data-t="0" aria-label="내 북. 작은 북이 치면 따라 쳐요"><svg viewBox="0 0 200 180" aria-hidden="true"><use href="#i-drum"/></svg><span class="rip"></span><span class="turn"></span></button></div>`
+};
+/* 따라 치기: 작은 북이 먼저 치고 → 아기 차례 → 아기 리듬을 그대로 받아 치거나 새 리듬 */
+const PRESETS=[[0,550],[0,450,900],[0,600,900],[0,350,700,1250]];
+const ec={state:'idle',hits:[],timers:[],turns:0,silence:0,wait:0};
+function ecT(fn,ms){const t=setTimeout(fn,ms);ec.timers.push(t);return t}
+function ecStop(){ec.timers.forEach(clearTimeout);ec.timers=[];ec.state='idle';ec.hits=[];ec.turns=0;const e=$('ec');if(e)e.classList.remove('leading','waiting');const me=$('me');if(me)me.classList.remove('myturn')}
+function leadPlay(p){
+  ec.state='lead';const e=$('ec');if(!e)return;e.classList.add('leading');e.classList.remove('waiting');$('me').classList.remove('myturn');
+  p.forEach(o=>ecT(()=>{SND.drum(150);flash($('lead'))},o));
+  ecT(()=>{ec.state='child';ec.hits=[];e.classList.remove('leading');e.classList.add('waiting');$('me').classList.add('myturn');ec.wait=ecT(ecStop,9000)},p[p.length-1]+650);
+}
+function respond(){
+  ec.turns++;let p;
+  if(ec.turns%3===0||ec.hits.length<1)p=PRESETS[ec.turns%PRESETS.length];
+  else{const h=ec.hits.slice(0,6);p=[0];for(let i=1;i<h.length;i++)p.push(p[i-1]+Math.max(250,Math.min(900,h[i]-h[i-1])))}
+  ecT(()=>leadPlay(p),350);
+}
+function childHit(now){
+  SND.drum(82);flash($('me'));
+  if(ec.state==='idle'){ec.turns=0;ecT(()=>leadPlay(PRESETS[0]),700);ec.state='starting';return}
+  if(ec.state!=='child')return;
+  ec.hits.push(now);clearTimeout(ec.wait);clearTimeout(ec.silence);
+  ec.silence=ecT(()=>{ec.state='thinking';respond()},1400);
+}
+/* 합주 악보: 한 박 = 0.5초. 실로폰 → 북 → 마라카스 → 트럼펫 독주 후 다 함께 */
+const BEAT=500,SCORE=[];
+const MA=[0,0,4,4,5,5,4],MB=[3,3,2,2,1,1,0];
+MA.forEach((n,i)=>SCORE.push([i,'xylo',n]));
+for(let b=8;b<16;b++)SCORE.push([b,'drum',b%2]);
+for(let b=16;b<24;b++)SCORE.push([b,'maraca',b%2]);
+MB.forEach((n,i)=>SCORE.push([24+i,'trumpet',n]));
+[...MA,null,...MB].forEach((n,i)=>{if(n!==null){SCORE.push([32+i,'xylo',n]);SCORE.push([32+i,'trumpet',n])}});
+for(let b=32;b<47;b++){if(b%2===0)SCORE.push([b,'drum',b%4?1:0]);SCORE.push([b,'maraca',b%2])}
+SCORE.push([48,'xylo',7],[48,'trumpet',0],[48,'drum',0],[48,'maraca',0]);
+let bandTimers=[],bandOn=false;
+function stopBand(){bandTimers.forEach(clearTimeout);bandTimers=[];bandOn=false}
+function bandFocus(b){const all=b>=32,who=b<8?'xylo':b<16?'drum':b<24?'maraca':'trumpet';
+  stage.querySelectorAll('.seat').forEach(el=>el.classList.toggle('on',all||el.dataset.s===who))}
+function startBand(){
+  if(bandOn)return;bandOn=true;const band=stage.querySelector('.band');if(band)band.classList.add('playing');
+  for(let b=0;b<=48;b++){
+    const evs=SCORE.filter(e=>e[0]===b);
+    bandTimers.push(setTimeout(()=>{
+      if(resting)return;bandFocus(b);
+      for(const[,ins,x]of evs){
+        if(ins==='xylo')SND.xylo(NOTES[x].f);else if(ins==='trumpet')SND.trumpet(NOTES[x].f);else if(ins==='drum')SND.drum(x?150:82);else SND.maraca(x);
+        flash(stage.querySelector(`.seat[data-s="${ins}"]`));
+      }
+    },b*BEAT));
+  }
+  bandTimers.push(setTimeout(()=>{bandOn=false;const el=stage.querySelector('.band');if(el)el.classList.remove('playing');stage.querySelectorAll('.seat').forEach(s=>s.classList.remove('on'))},49*BEAT+600));
+}
+let inst='xylo',pos=0;
+function pitched(){return inst==='xylo'||inst==='trumpet'}
+function drawSong(){const s=SONGS[modeEl.value];songEl.innerHTML=s&&pitched()?s.map((n,i)=>`<i class="${i<pos?'done':''} ${i===pos?'on':''}" style="background:${NOTES[n].c}"></i>`).join(''):''}
+function setInst(v,sample){
+  stopBand();ecStop();inst=v;for(const b of shelf.children)b.setAttribute('aria-pressed',b.dataset.inst===v);
+  stage.innerHTML=VIEWS[v]();store.set('inst',v);drawSong();
+  if(sample){last=0;act(0,false)}
+}
+
+/* ---------- 두드리기 ---------- */
+let last=0,resting=false,playStart=0,started=false;
+function flash(el){if(!el)return;el.classList.remove('hit');void el.offsetWidth;el.classList.add('hit');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('hit'),700)}
+function act(t,fromSong){
+  if(resting||panel.classList.contains('show'))return;
+  const now=performance.now();if(now-last<200)return;last=now;
+  if(!started){started=true;playStart=now}
+  const s=SONGS[modeEl.value];
+  if(inst==='band'){startBand();checkRest(now);return}
+  if(inst==='echo'){childHit(now);checkRest(now);return}
+  if(inst==='xylo'){
+    let n=t;if(s&&fromSong){n=s[pos];pos=(pos+1)%s.length;drawSong()}
+    SND.xylo(NOTES[n].f);flash(stage.querySelector(`[data-t="${n}"]`));
+  }else if(inst==='trumpet'){
+    let n=VALVES[t],el=t;if(s&&fromSong){n=s[pos];pos=(pos+1)%s.length;drawSong();el=n===7?3:n<=1?0:n<=3?1:2}
+    SND.trumpet(NOTES[n].f);flash(stage.querySelector(`[data-t="${el}"]`));flash($('tp'));
+  }else if(inst==='drum'){SND.drum(t?150:82);flash(stage.querySelector(`[data-t="${t}"]`))}
+  else{SND.maraca(t);flash(stage.querySelector(`[data-t="${t}"]`))}
+  checkRest(now);
+}
+stage.addEventListener('pointerdown',e=>{const b=e.target.closest('.hit-target');if(!b)return;e.preventDefault();audio();act(+b.dataset.t,true)});
+shelf.addEventListener('pointerdown',e=>{const b=e.target.closest('.tile');if(!b)return;e.preventDefault();audio();if(b.dataset.inst!==inst)setInst(b.dataset.inst,true)});
+shelf.addEventListener('click',e=>{const b=e.target.closest('.tile');if(b&&e.detail===0&&b.dataset.inst!==inst)setInst(b.dataset.inst,true)});
+
+function keyTarget(e){
+  const k=(e.key||'').toLowerCase(),rows=['1234567890','qwertyuiop','asdfghjkl','zxcvbnm'];let i=-1;
+  for(const r of rows){const c=r.indexOf(k);if(c>=0){i=Math.min(7,Math.floor(c*8/r.length));break}}
+  if(i<0){let h=0;for(const ch of (e.code||k))h=(h*31+ch.charCodeAt(0))>>>0;i=h%8}
+  return inst==='band'||inst==='echo'?0:inst==='xylo'?i:inst==='trumpet'?Math.floor(i/2):i<4?0:1;
+}
+window.addEventListener('keydown',e=>{
+  if(panel.classList.contains('show')){if(e.key==='Escape')closePanel();return}
+  if(e.metaKey||e.ctrlKey||e.altKey)return;
+  e.preventDefault();if(e.repeat)return;
+  if(document.activeElement&&document.activeElement!==document.body)document.activeElement.blur();
+  audio();act(keyTarget(e),true);
+});
+
+/* ---------- 보호자: 길게 누르기 ---------- */
+function longPress(el,ms,done,tap){
+  let t=null;
+  const start=e=>{e.preventDefault();el.classList.add('hold');t=setTimeout(()=>{el.classList.remove('hold');t=null;done()},ms)};
+  const stop=()=>{if(t){clearTimeout(t);t=null;tap&&tap()}el.classList.remove('hold')};
+  el.addEventListener('pointerdown',start);el.addEventListener('pointerup',stop);el.addEventListener('pointerleave',stop);el.addEventListener('pointercancel',stop);
+  el.addEventListener('contextmenu',e=>e.preventDefault());
+}
+const ptip=$('ptip');let tipT;
+longPress($('pbtn'),1200,openPanel,()=>{ptip.classList.add('show');clearTimeout(tipT);tipT=setTimeout(()=>ptip.classList.remove('show'),1800)});
+function openPanel(){panel.classList.add('show');$('close').focus()}
+function closePanel(){panel.classList.remove('show');document.activeElement&&document.activeElement.blur()}
+$('close').addEventListener('click',closePanel);
+panel.addEventListener('click',e=>{if(e.target===panel)closePanel()});
+
+function checkRest(now){const m=+restSel.value;if(!m||resting)return;if(now-playStart>m*60000){resting=true;stopBand();ecStop();restEl.classList.add('show');if(ctx)ctx.suspend().catch(()=>{})}}
+longPress($('again'),1200,()=>{resting=false;playStart=performance.now();restEl.classList.remove('show');audio()});
+
+modeEl.addEventListener('change',()=>{pos=0;drawSong();store.set('mode',modeEl.value)});
+volEl.addEventListener('input',()=>{setVol();store.set('vol',volEl.value)});
+restSel.addEventListener('change',()=>{store.set('rest',restSel.value);playStart=performance.now()});
+const fsOk=!!(document.fullscreenEnabled&&document.documentElement.requestFullscreen);
+if(!fsOk)$('fs').hidden=true;
+$('fs').addEventListener('click',()=>{try{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen().then(closePanel).catch(()=>{$('fs').textContent='전체 화면 불가'})}catch(e){$('fs').textContent='전체 화면 불가'}});
+
+modeEl.value=store.get('mode','free');if(!modeEl.value)modeEl.value='free';
+volEl.value=store.get('vol','55');
+restSel.value=store.get('rest','15');if(!restSel.value)restSel.value='15';
+const saved=store.get('inst','xylo');
+setInst(VIEWS[saved]?saved:'xylo',false);
+}
+</script>
+</body>
+</html>
