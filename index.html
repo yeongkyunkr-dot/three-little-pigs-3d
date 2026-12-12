@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>아기돼지 삼형제 3D 놀이</title>
+<meta name="claude:search" content="두 살 아기용 3D 동화 놀이. 아기돼지 삼형제 이야기 속에서 스마트폰 마이크에 후 불거나 아무 키, 화면을 누르면 늑대가 바람을 불어 지푸라기집과 나무집이 무너지고, 다시 누르면 집이 다시 지어집니다. 흰 바탕에 라임, 라일락, 코발트 색 집과 분홍 돼지가 나오는 유아용 인터랙티브 그림책 게임입니다.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@500;700;900&display=swap">
+<style>
+:root{color-scheme:light;--ink:#0F1115;--s2:#F4F5F7;--go:#D6F25C;--stop:#FFC9B5;--blue:#2B50FF;--lilac:#B9A3F5;--ctrl:#C5CAD2}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;background:#fff;color:var(--ink);overflow:hidden;overscroll-behavior:none}
+body{font:16px/1.5 Pretendard,'Noto Sans KR',system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#stage{position:fixed;inset:0;display:block;width:100%;height:100%;cursor:pointer}
+header{position:fixed;left:0;right:0;top:0;background:var(--ink);color:#fff;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 16px;padding:12px 20px;padding-top:max(12px,env(safe-area-inset-top));pointer-events:none;z-index:2}
+header b{font-size:20px;font-weight:700}
+header span{font-size:14px;font-weight:500;color:var(--ctrl)}
+#hud{position:fixed;left:0;right:0;top:70px;display:flex;flex-direction:column;align-items:center;gap:8px;padding:0 16px;text-align:center;pointer-events:none;z-index:2}
+#big{font-size:clamp(52px,10vw,108px);font-weight:900;line-height:1;letter-spacing:-.02em}
+#cap{font-size:clamp(18px,2.4vw,26px);font-weight:700;line-height:1.35}
+#dots{display:flex;flex-wrap:wrap;justify-content:center;gap:7px;min-height:18px;max-width:420px}
+#dots i{width:18px;height:18px;border:2px solid var(--ink);background:#fff}
+#dots i.on{background:var(--go)}
+.pop{animation:pop .45s ease-out both}
+@keyframes pop{0%{transform:scale(.4);opacity:0}45%{transform:scale(1.15);opacity:1}100%{transform:none;opacity:1}}
+</style>
+<canvas id="stage" aria-label="아기돼지 삼형제 3D 장면. 아무 키나 누르거나 화면을 누르거나 마이크에 후 불어요" role="img"></canvas>
+<header><b>아기돼지 삼형제</b><span>후~ 불거나, 아무 키나, 화면을 톡</span></header>
+<div id="hud"><div id="big">안녕!</div><div id="cap">준비됐나요?</div><div id="dots"></div></div>
+
+<style>
+#bar{position:fixed;left:0;right:0;bottom:0;display:flex;align-items:center;gap:12px;padding:12px 16px;padding-bottom:max(12px,env(safe-area-inset-bottom));z-index:3;pointer-events:none}
+#micBtn{pointer-events:auto;display:flex;align-items:center;gap:8px;min-height:48px;padding:0 16px;border:2px solid var(--ink);background:#fff;font-size:15px;font-weight:700}
+#micBtn.live{background:var(--go)}
+#meter{flex:0 1 220px;height:14px;border:2px solid var(--ink);background:#fff}
+#meter div{height:100%;width:0;background:var(--blue);transition:width .06s linear}
+#meterWrap{display:flex;align-items:center;gap:10px;font-size:13px;font-weight:700}
+#note{font-size:14px;font-weight:700;color:#0F1115;background:#fff;padding:4px 8px;pointer-events:none}
+</style>
+<div id="bar">
+<button id="micBtn" type="button" aria-pressed="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span id="micTxt">마이크 켜기</span></button>
+<div id="meterWrap" hidden><span>바람</span><div id="meter"><div id="lvl"></div></div></div>
+<span id="note"></span>
+</div>
+
+<style>
+#start{position:fixed;inset:0;z-index:5;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center}
+#start h1{margin:0;font-size:clamp(34px,7vw,56px);line-height:1.1;font-weight:900}
+#start p{margin:0;font-size:17px;color:#4B515C;max-width:30em}
+#start .row{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:8px}
+#start button{min-height:64px;padding:0 28px;border:2px solid var(--ink);font-size:20px;font-weight:700;background:#fff}
+#start button.main{background:var(--ink);color:#fff}
+#loading{font-size:14px;color:#4B515C}
+</style>
+<div id="start">
+<h1>아기돼지 삼형제</h1>
+<p>스마트폰에 "후~" 불면 늑대가 바람을 불어요. 화면을 톡 누르거나 키보드 아무 키를 눌러도 돼요.</p>
+<div class="row"><button class="main" id="goMic" type="button">후~ 불어서 놀기</button><button id="goTap" type="button">눌러서 놀기</button></div>
+<div id="loading">3D 준비 중…</div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
+<script>
+{
+const $ = (id) => document.getElementById(id);
+const T = window.THREE;
+const ui = { big: $('big'), cap: $('cap'), dots: $('dots'), note: $('note'), micBtn: $('micBtn'), micTxt: $('micTxt'), meterWrap: $('meterWrap'), lvl: $('lvl') };
+if (!T) { $('loading').textContent = '3D를 불러오지 못했어요. 새로고침해 주세요.'; }
+else $('loading').textContent = '';
+
+/* ---------- renderer & scene ---------- */
+const canvas = $('stage');
+const renderer = new T.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setClearColor(0xFFFFFF, 1);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = T.PCFSoftShadowMap;
+const scene = new T.Scene();
+const cam = new T.PerspectiveCamera(38, 1.6, 0.1, 300);
+let aspect = 1.6;
+
+scene.add(new T.HemisphereLight(0xffffff, 0xd4d8de, 0.85));
+const sun = new T.DirectionalLight(0xffffff, 0.7);
+sun.position.set(-8, 16, 12); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -20, right: 20, top: 14, bottom: -14, near: 1, far: 60 });
+sun.shadow.bias = -0.0005;
+scene.add(sun);
+const rim = new T.DirectionalLight(0xffffff, 0.25); rim.position.set(6, 6, -10); scene.add(rim);
+
+const mats = {};
+function mat(c, smooth) {
+  const key = c + (smooth ? 's' : 'f');
+  if (!mats[key]) mats[key] = new T.MeshStandardMaterial({ color: c, roughness: smooth ? 0.5 : 0.85, metalness: 0, flatShading: !smooth });
+  return mats[key];
+}
+function shade(m) { m.castShadow = true; m.receiveShadow = true; return m; }
+function mesh(geo, c, x, y, z, smooth) { const m = shade(new T.Mesh(geo, mat(c, smooth))); m.position.set(x, y, z); return m; }
+const box = (w, h, d, c, x, y, z) => mesh(new T.BoxGeometry(w, h, d), c, x, y, z);
+const cyl = (r, h, c, x, y, z, seg) => mesh(new T.CylinderGeometry(r, r, h, seg || 16), c, x, y, z, true);
+function ball(r, c, x, y, z, sx, sy, sz) { const m = mesh(new T.SphereGeometry(r, 40, 28), c, x, y, z, true); m.scale.set(sx || 1, sy || 1, sz || 1); return m; }
+function capsule(r, len, c, x, y, z) { return mesh(new T.CapsuleGeometry(r, len, 10, 24), c, x, y, z, true); }
+
+const ground = new T.Mesh(new T.PlaneGeometry(300, 300), mat(0xF4F5F7, true));
+ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+
+[[-11, -4, 0.9], [-3, -4.5, 1.1], [3.2, -4.2, 0.8], [10.5, -4, 1.0], [-8.5, -5.5, 0.7], [8, -5.8, 0.75]].forEach((b) => {
+  const m = ball(b[2], 0xD6F25C, b[0], b[2] * 0.75, b[1], 1, 0.85, 1); scene.add(m);
+});
+[[-13.5, -2.5], [13.5, -2.8], [0, -7]].forEach((t) => {
+  scene.add(cyl(0.18, 1.2, 0x0F1115, t[0], 0.6, t[1]));
+  scene.add(mesh(new T.ConeGeometry(1.1, 2.6, 24), 0xB9A3F5, t[0], 2.4, t[1], true));
+});
+
+/* ---------- houses ---------- */
+const houseX = [-6, 0, 6], NEED = [4, 5, 7];
+function makeHouse(x) { const g = new T.Group(); g.position.x = x; scene.add(g); return { g, x, pieces: [], wob: 0, wt: 0 }; }
+function addPiece(h, m) {
+  h.g.add(m);
+  m.geometry.computeBoundingBox();
+  const s = new T.Vector3(); m.geometry.boundingBox.getSize(s);
+  h.pieces.push({ m, hp: m.position.clone(), hq: m.quaternion.clone(), v: new T.Vector3(), w: new T.Vector3(), st: 'home', t: 0, sp: null, sq: null, rest: Math.max(0.1, Math.min(s.x, s.y, s.z) / 2) });
+}
+function straw(x) {
+  const h = makeHouse(x), G = 0xD6F25C, G2 = 0xC3DE48, L = 0.55;
+  for (let i = 0; i < 3; i++) {
+    const y = L / 2 + i * L;
+    if (i < 2) { addPiece(h, box(0.95, L - 0.04, 0.4, G, -0.85, y, 0.95)); addPiece(h, box(0.95, L - 0.04, 0.4, G, 0.85, y, 0.95)); }
+    else addPiece(h, box(2.7, L - 0.04, 0.4, G, 0, y, 0.95));
+    addPiece(h, box(2.7, L - 0.04, 0.4, G, 0, y, -0.95));
+    addPiece(h, box(0.4, L - 0.04, 1.5, G2, -1.15, y, 0));
+    addPiece(h, box(0.4, L - 0.04, 1.5, G2, 1.15, y, 0));
+  }
+  addPiece(h, box(0.72, 1.08, 0.12, 0x0F1115, 0, 0.54, 0.95));
+  const roof = shade(new T.Mesh(new T.ConeGeometry(2.25, 1.5, 4), mat(G2))); roof.rotation.y = Math.PI / 4; roof.position.set(0, 2.4, 0); addPiece(h, roof);
+  return h;
+}
+function sticks(x) {
+  const h = makeHouse(x), S = 0xB9A3F5, S2 = 0xA48DEB;
+  for (let i = 0; i < 5; i++) {
+    const y = 0.16 + i * 0.3;
+    [1, -1].forEach((s) => { const m = cyl(0.15, 2.9, S, 0, y, s); m.rotation.z = Math.PI / 2; addPiece(h, m); });
+    [1, -1].forEach((s) => { const m = cyl(0.15, 2.3, S2, s * 1.3, y + 0.15, 0); m.rotation.x = Math.PI / 2; addPiece(h, m); });
+  }
+  addPiece(h, box(0.7, 1.0, 0.1, 0x0F1115, 0, 0.5, 1.18));
+  [-1, 1].forEach((s) => { for (let k = 0; k < 4; k++) { const m = cyl(0.13, 3.1, S2, 0, 1.75 + k * 0.28, s * (1.25 - k * 0.32)); m.rotation.z = Math.PI / 2; addPiece(h, m); } });
+  const ridge = cyl(0.14, 3.2, S, 0, 2.86, 0); ridge.rotation.z = Math.PI / 2; addPiece(h, ridge);
+  return h;
+}
+function bricks(x) {
+  const h = makeHouse(x), B = 0x2B50FF, B2 = 0x4A69FF;
+  for (let r = 0; r < 6; r++) {
+    const y = 0.15 + r * 0.3, xs = r % 2 ? [-1.4, -0.84, -0.28, 0.28, 0.84, 1.4] : [-1.12, -0.56, 0, 0.56, 1.12];
+    xs.forEach((bx, j) => {
+      const c = (j + r) % 2 ? B : B2;
+      if (!(r < 4 && Math.abs(bx) < 0.45)) addPiece(h, box(0.53, 0.27, 0.3, c, bx, y, 1.0));
+      addPiece(h, box(0.53, 0.27, 0.3, c, bx, y, -1.0));
+    });
+    [-1, 1].forEach((s) => [-0.56, 0, 0.56].forEach((bz, j) => addPiece(h, box(0.3, 0.27, 0.53, (j + r) % 2 ? B2 : B, s * 1.4, y, bz))));
+  }
+  addPiece(h, box(0.78, 1.15, 0.08, 0xFFC9B5, 0, 0.58, 1.0));
+  const roof = shade(new T.Mesh(new T.ConeGeometry(2.45, 1.6, 4), mat(0x0F1115))); roof.rotation.y = Math.PI / 4; roof.position.set(0, 2.6, 0); addPiece(h, roof);
+  addPiece(h, box(0.36, 0.8, 0.36, B, 0.85, 2.75, -0.35));
+  return h;
+}
+const houses = [straw(-6), sticks(0), bricks(6)];
+
+/* ---------- characters ---------- */
+function eye(parent, x, y, z, r) {
+  const g = new T.Group(); g.position.set(x, y, z);
+  g.add(ball(r, 0xFFFFFF, 0, 0, 0));
+  g.add(ball(r * 0.58, 0x0F1115, 0, 0, r * 0.55));
+  g.add(ball(r * 0.2, 0xFFFFFF, r * 0.2, r * 0.25, r * 1.0));
+  parent.add(g); return g;
+}
+function makePig(k) {
+  const P = 0xFFC9B5, P2 = 0xF4A58C, root = new T.Group(), body = new T.Group();
+  root.add(body);
+  body.add(ball(0.47, P, 0, 0.62, 0, 1.08, 0.95, 1.05));
+  body.add(ball(0.3, 0xFFD9CA, 0, 0.55, 0.3, 0.9, 0.85, 0.5));
+  const head = new T.Group(); head.position.set(0, 1.1, 0.24); body.add(head);
+  head.add(ball(0.36, P, 0, 0, 0));
+  head.add(ball(0.16, P2, 0, -0.06, 0.33, 1.15, 0.9, 0.55));
+  head.add(ball(0.035, 0x0F1115, -0.055, -0.05, 0.42)); head.add(ball(0.035, 0x0F1115, 0.055, -0.05, 0.42));
+  const eyes = [eye(head, -0.13, 0.09, 0.27, 0.07), eye(head, 0.13, 0.09, 0.27, 0.07)];
+  [-1, 1].forEach((s) => head.add(ball(0.07, 0xF59A84, s * 0.22, -0.08, 0.24, 1, 0.6, 0.4)));
+  const ears = [-1, 1].map((s) => { const e = ball(0.13, P2, s * 0.22, 0.3, 0.02, 0.8, 1.1, 0.4); e.rotation.z = -s * 0.5; head.add(e); return e; });
+  const legs = [[-0.2, 0.2], [0.2, 0.2], [-0.2, -0.2], [0.2, -0.2]].map((l) => { const m = capsule(0.09, 0.16, P2, l[0], 0.17, l[1]); body.add(m); return m; });
+  const tail = mesh(new T.TorusGeometry(0.09, 0.03, 10, 24, Math.PI * 1.6), P2, 0, 0.72, -0.48, true); tail.rotation.y = Math.PI / 2; body.add(tail);
+  const scarf = mesh(new T.TorusGeometry(0.27, 0.06, 14, 32), [0xD6F25C, 0xB9A3F5, 0x2B50FF][k], 0, 0.86, 0.18, true); scarf.rotation.x = Math.PI / 2.3; body.add(scarf);
+  scene.add(root);
+  return { root, body, head, eyes, ears, legs, tail };
+}
+function makeWolf() {
+  const F = 0x5B6270, L = 0xC5CAD2, root = new T.Group(), body = new T.Group(); root.add(body);
+  body.add(ball(0.6, F, 0, 1.0, 0, 0.88, 1.12, 0.78));
+  body.add(ball(0.42, L, 0, 0.95, 0.3, 0.8, 1, 0.5));
+  const head = new T.Group(); head.position.set(0, 1.95, 0.05); body.add(head);
+  head.add(ball(0.48, F, 0, 0, 0));
+  head.add(ball(0.26, L, 0, -0.1, 0.43, 1, 0.78, 1.45));
+  head.add(ball(0.1, 0x0F1115, 0, -0.03, 0.8));
+  const eyes = [eye(head, -0.18, 0.14, 0.36, 0.11), eye(head, 0.18, 0.14, 0.36, 0.11)];
+  [-1, 1].forEach((s) => { const e = mesh(new T.ConeGeometry(0.16, 0.42, 24), F, s * 0.27, 0.46, -0.02, true); e.rotation.z = -s * 0.25; head.add(e); });
+  const cheeks = [-1, 1].map((s) => { const c = ball(0.17, L, s * 0.27, -0.15, 0.3); head.add(c); return c; });
+  const mouth = mesh(new T.TorusGeometry(0.06, 0.025, 10, 20), 0x0F1115, 0, -0.24, 0.66, true); mouth.scale.set(0.3, 0.3, 0.3); head.add(mouth);
+  const legs = [-1, 1].map((s) => { const m = capsule(0.12, 0.38, F, s * 0.25, 0.32, 0); body.add(m); return m; });
+  [-1, 1].forEach((s) => { const a = capsule(0.1, 0.42, F, s * 0.56, 1.1, 0); a.rotation.z = s * 0.45; body.add(a); });
+  const tail = new T.Group(); tail.position.set(0, 0.9, -0.55); body.add(tail);
+  const tm = ball(0.2, F, 0, 0.25, -0.2, 0.8, 1.9, 0.8); tm.rotation.x = -0.9; tail.add(tm);
+  scene.add(root);
+  return { root, body, head, eyes, cheeks, mouth, legs, tail, pos: new T.Vector3(-20, 0, 0.6), face: Math.PI / 2, spin: 0, blowT: 1, walk: 0 };
+}
+const pigs = [0, 1, 2].map((k) => Object.assign(makePig(k), { k, at: k, pos: new T.Vector3(), hop: 0, hopT: 1, face: 0, walk: 0, blink: Math.random() * 3 }));
+const wolf = makeWolf(); wolf.blink = 1.5;
+
+/* puffs */
+const puffs = [];
+const pg = new T.SphereGeometry(0.32, 20, 14);
+for (let i = 0; i < 60; i++) {
+  const m = new T.Mesh(pg, new T.MeshBasicMaterial({ color: 0xC5CAD2, transparent: true, opacity: 0, depthWrite: false }));
+  m.visible = false; scene.add(m);
+  puffs.push({ m, v: new T.Vector3(), life: 0, max: 1, delay: 0 });
+}
+
+/* ---------- helpers ---------- */
+const tweens = [], timers = [];
+const rand = (a, b) => a + Math.random() * (b - a);
+const ease = (p) => p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+function tween(dur, fn, done) { tweens.push({ dur, t: 0, fn, done }); }
+function later(ms, fn) { timers.push(setTimeout(fn, ms)); }
+function pigTarget(k) {
+  const at = pigs[k].at, group = pigs.filter((p) => p.at === at).map((p) => p.k);
+  const idx = group.indexOf(k), n = group.length;
+  return new T.Vector3(houseX[at] + (idx - (n - 1) / 2) * 0.85, 0, 2.0);
+}
+pigs.forEach((p) => p.pos.copy(pigTarget(p.k)));
+function relayoutPigs(dur) {
+  pigs.forEach((p) => {
+    const from = p.pos.clone(), to = pigTarget(p.k);
+    if (from.distanceTo(to) < 0.05) return;
+    p.face = to.x > from.x ? Math.PI / 2 : -Math.PI / 2; p.walk = 1;
+    tween(dur, (t) => { p.pos.lerpVectors(from, to, t); p.pos.y = Math.abs(Math.sin(t * Math.PI * 5)) * 0.3; }, () => { p.pos.copy(to); p.face = 0; p.walk = 0; });
+  });
+}
+function moveWolf(x, dur, done) {
+  const from = wolf.pos.clone(), to = new T.Vector3(x, 0, 0.6);
+  wolf.face = to.x > from.x ? Math.PI / 2 : -Math.PI / 2; wolf.walk = 1;
+  tween(dur, (t) => { wolf.pos.lerpVectors(from, to, t); wolf.pos.y = Math.abs(Math.sin(t * Math.PI * 7)) * 0.18; }, () => { wolf.pos.copy(to); wolf.face = Math.PI / 2; wolf.walk = 0; if (done) done(); });
+}
+
+/* ---------- HUD ---------- */
+let need = 0, hits = 0;
+function setDots(n, h) {
+  need = n; hits = h;
+  let s = ''; for (let i = 0; i < n; i++) s += '<i' + (i < h ? ' class="on"' : '') + '></i>';
+  ui.dots.innerHTML = s;
+}
+function popBig(text) { ui.big.textContent = text; ui.big.classList.remove('pop'); void ui.big.offsetWidth; ui.big.classList.add('pop'); }
+function say(big, cap, spoken, n, h) {
+  popBig(big); ui.cap.textContent = cap;
+  if (n !== undefined) setDots(n, h || 0);
+  if (spoken) speak(spoken);
+}
+
+/* ---------- story ---------- */
+let phase = 'wait', cur = 0, queue = null, lastPress = 0;
+function startRound() {
+  phase = 'intro'; cur = 0; hits = 0; queue = null;
+  wolf.pos.set(-20, 0, 0.6);
+  say('어흥!', '늑대가 지푸라기집으로 와요', null, 0, 0);
+  moveWolf(houseX[0] - 3.1, 2.4, () => startBlow(0));
+}
+function startBlow(i) {
+  phase = 'blow'; cur = i; hits = 0;
+  say('후~', ['지푸라기집을 후~ 불어 봐!', '나무집도 후~ 불어 봐!', '벽돌집도 후~ 불어 볼까?'][i], '후우', NEED[i], 0);
+}
+function press(strength) {
+  const now = performance.now();
+  if (now - lastPress < 200) return;
+  lastPress = now;
+  audio();
+  if (phase === 'blow') blow(strength || 1);
+  else if (phase === 'build') buildStep();
+  else if (phase !== 'wait') pigHop();
+}
+function blow(strength) {
+  const i = cur, h = houses[i];
+  hits++;
+  wolf.blowT = 0;
+  sfx('whoosh');
+  wolf.root.updateMatrixWorld();
+  const mouth = wolf.root.localToWorld(new T.Vector3(0, 1.75, 0.95));
+  const n = Math.round(7 + strength * 6);
+  for (let k = 0; k < n; k++) spawnPuff(mouth, k * 0.025, strength);
+  h.wob = i === 2 ? 0.025 : Math.min(0.05 + hits * 0.035, 0.2); h.wt = 0;
+  pigs.forEach((p) => { if (p.at === i) p.hopT = 0.15; });
+  popBig('후~'); setDots(NEED[i], hits);
+  if (hits < NEED[i]) return;
+  phase = 'busy';
+  if (i < 2) later(350, () => crash(i)); else later(450, wolfGivesUp);
+}
+function spawnPuff(at, delay, strength) {
+  const p = puffs.find((q) => q.life <= 0);
+  if (!p) return;
+  p.m.position.copy(at);
+  p.v.set(rand(5, 8.5) * (0.8 + strength * 0.3), rand(-0.4, 1.0), rand(-1.2, 1.2));
+  p.life = 0.0001; p.max = rand(0.7, 1.0); p.delay = delay;
+  p.m.scale.setScalar(0.4);
+}
+function crash(i) {
+  const h = houses[i];
+  h.wob = 0; h.g.rotation.z = 0;
+  h.pieces.forEach((p) => { p.st = 'fly'; p.v.set(rand(1.5, 5.5), rand(4, 9), rand(-2.5, 2.5)); p.w.set(rand(-7, 7), rand(-7, 7), rand(-7, 7)); });
+  sfx('crash');
+  say('와르르!', i === 0 ? '지푸라기집이 무너졌어요!' : '나무집도 무너졌어요!', '와르르', 0, 0);
+  later(900, () => {
+    pigs.forEach((p) => { if (p.at === i) p.at = i + 1; });
+    relayoutPigs(1.4);
+    sfx('oink');
+    say('도망가!', '돼지야, 옆집으로 쏙!', '도망가');
+    moveWolf(houseX[i + 1] - 3.1, 2.2, () => startBlow(i + 1));
+  });
+}
+function wolfGivesUp() {
+  phase = 'busy';
+  say('끄떡없다!', '벽돌집은 튼튼해요', '끄떡없다', 0, 0);
+  tween(1.8, (t) => { wolf.spin = t * Math.PI * 6; wolf.pos.y = Math.sin(t * Math.PI) * 0.5; }, () => {
+    wolf.spin = 0;
+    say('휘청휘청', '늑대가 어지러워서 도망가요');
+    moveWolf(-22, 2.0, () => {
+      phase = 'cheer';
+      sfx('cheer');
+      say('만세!', '돼지 삼형제가 이겼어요', '만세');
+      pigs.forEach((p, k) => later(k * 120, () => { p.hopT = 0; }));
+      later(700, () => pigs.forEach((p) => { p.hopT = 0; }));
+      later(2200, startBuild);
+    });
+  });
+}
+let buildHits = 0, buildNeed = 0;
+function startBuild() {
+  phase = 'build';
+  queue = [];
+  [0, 1].forEach((i) => houses[i].pieces.slice().sort((a, b) => a.hp.y - b.hp.y).forEach((p) => queue.push(p)));
+  buildNeed = Math.ceil(queue.length / 4); buildHits = 0;
+  say('뚝딱뚝딱', '후~ 불거나 눌러서 집을 다시 지어요!', '뚝딱뚝딱', buildNeed, 0);
+}
+function buildStep() {
+  if (!queue || !queue.length) return;
+  queue.splice(0, 4).forEach((p, n) => { p.st = 'ret'; p.t = -n * 0.07; p.sp = p.m.position.clone(); p.sq = p.m.quaternion.clone(); });
+  sfx('pop');
+  buildHits++; popBig('뚝딱!'); setDots(buildNeed, buildHits);
+  if (queue.length) return;
+  phase = 'busy';
+  later(900, () => {
+    pigs.forEach((p) => { p.at = p.k; });
+    relayoutPigs(1.5);
+    sfx('cheer');
+    say('다 지었다!', '돼지들이 집으로 돌아가요', '다 지었다', 0, 0);
+    later(3200, startRound);
+  });
+}
+function pigHop() { const p = pigs[Math.floor(Math.random() * 3)]; p.hopT = 0; sfx('oink'); }
+
+/* ---------- frame ---------- */
+let camFx = -7.4, camW = 11, last = 0;
+function update(dt, time) {
+  for (let i = tweens.length - 1; i >= 0; i--) {
+    const tw = tweens[i]; tw.t += dt / tw.dur;
+    const p = Math.min(1, tw.t); tw.fn(ease(p));
+    if (p >= 1) { tweens.splice(i, 1); if (tw.done) tw.done(); }
+  }
+  houses.forEach((h) => {
+    if (h.wob > 0.001) { h.wt += dt; h.g.rotation.z = -Math.abs(Math.sin(h.wt * 18)) * h.wob; h.wob *= Math.exp(-3.2 * dt); } else h.g.rotation.z = 0;
+    h.pieces.forEach((p) => {
+      const m = p.m;
+      if (p.st === 'fly') {
+        p.v.y -= 18 * dt;
+        m.position.addScaledVector(p.v, dt);
+        m.rotation.x += p.w.x * dt; m.rotation.y += p.w.y * dt; m.rotation.z += p.w.z * dt;
+        if (Math.abs(m.position.z) > 5) { p.v.z *= -0.5; m.position.z = Math.sign(m.position.z) * 5; }
+        if (m.position.y < p.rest) {
+          m.position.y = p.rest;
+          if (Math.abs(p.v.y) > 1.6) { p.v.y *= -0.32; p.v.x *= 0.5; p.v.z *= 0.5; p.w.multiplyScalar(0.45); }
+          else { p.v.set(0, 0, 0); p.w.set(0, 0, 0); p.st = 'rest'; }
+        }
+      } else if (p.st === 'ret') {
+        p.t += dt / 0.5; if (p.t < 0) return;
+        const t = Math.min(1, p.t), e = 1 - Math.pow(1 - t, 3);
+        m.position.lerpVectors(p.sp, p.hp, e); m.position.y += Math.sin(Math.PI * t) * 1.6;
+        m.quaternion.slerpQuaternions(p.sq, p.hq, e);
+        if (t >= 1) { m.position.copy(p.hp); m.quaternion.copy(p.hq); p.st = 'home'; }
+      }
+    });
+  });
+
+  pigs.forEach((p, k) => {
+    let squash = 0;
+    if (p.hopT < 1) { p.hopT += dt / 0.45; const t = Math.min(1, p.hopT); p.hop = Math.sin(t * Math.PI) * 0.7; squash = Math.cos(t * Math.PI) * 0.12; } else p.hop = 0;
+    p.root.position.copy(p.pos); p.root.position.y += p.hop;
+    const s = [0.8, 0.9, 1.0][k], br = Math.sin(time * 3 + k) * 0.02;
+    p.root.scale.set(s * (1 + br - squash * 0.5), s * (1 - br + squash), s * (1 + br - squash * 0.5));
+    p.root.rotation.y += (p.face - p.root.rotation.y) * Math.min(1, dt * 10);
+    const sw = p.walk ? Math.sin(time * 18) * 0.5 : 0;
+    p.legs.forEach((l, j) => { l.rotation.x = (j % 2 ? 1 : -1) * sw; });
+    p.ears.forEach((e, j) => { e.rotation.x = Math.sin(time * 4 + j) * 0.12 + p.hop * 0.6; });
+    p.tail.rotation.z = Math.sin(time * 9 + k) * 0.5;
+    p.head.rotation.z = Math.sin(time * 1.4 + k * 2) * 0.06;
+    p.blink -= dt; const bl = p.blink < 0.12 ? 0.1 : 1; if (p.blink < 0) p.blink = rand(2, 5);
+    p.eyes.forEach((e) => { e.scale.y = bl; });
+  });
+
+  wolf.root.position.copy(wolf.pos);
+  wolf.root.rotation.y = wolf.face + wolf.spin;
+  wolf.body.rotation.z = wolf.walk ? Math.sin(time * 14) * 0.08 : 0;
+  wolf.legs.forEach((l, j) => { l.rotation.x = wolf.walk ? (j ? 1 : -1) * Math.sin(time * 14) * 0.5 : 0; });
+  wolf.tail.rotation.z = Math.sin(time * 6) * 0.4;
+  wolf.blink -= dt; const wb = wolf.blink < 0.12 ? 0.1 : 1; if (wolf.blink < 0) wolf.blink = rand(2.5, 5);
+  wolf.eyes.forEach((e) => { e.scale.y = wb; });
+  if (wolf.blowT < 1) {
+    wolf.blowT += dt / 0.55;
+    const b = wolf.blowT < 0.3 ? wolf.blowT / 0.3 : Math.max(0, 1 - (wolf.blowT - 0.3) / 0.7);
+    wolf.cheeks.forEach((c) => c.scale.setScalar(1 + b * 0.9));
+    wolf.mouth.scale.setScalar(0.3 + b * 1.2);
+    wolf.head.rotation.x = wolf.blowT < 0.3 ? -b * 0.2 : b * 0.15;
+  } else { wolf.cheeks.forEach((c) => c.scale.setScalar(1)); wolf.mouth.scale.setScalar(0.3); wolf.head.rotation.x = 0; }
+
+  puffs.forEach((p) => {
+    if (p.life <= 0) return;
+    if (p.delay > 0) { p.delay -= dt; return; }
+    p.m.visible = true; p.life += dt;
+    const t = p.life / p.max;
+    if (t >= 1) { p.life = 0; p.m.visible = false; p.m.material.opacity = 0; return; }
+    p.m.position.addScaledVector(p.v, dt);
+    p.m.scale.setScalar(0.4 + t * 1.6);
+    p.m.material.opacity = 0.75 * (1 - t);
+  });
+
+  const wide = phase === 'build' || phase === 'cheer' || (phase === 'busy' && queue && !queue.length);
+  const fx = wide ? 0 : houseX[cur] - 1.4, W = wide ? 20 : 11;
+  const k = 1 - Math.exp(-2.2 * dt);
+  camFx += (fx - camFx) * k; camW += (W - camW) * k;
+  const tanV = Math.tan((cam.fov / 2) * Math.PI / 180);
+  const d = Math.max((camW / 2) / (tanV * aspect), 4.4 / tanV);
+  cam.position.set(camFx, 1.6 + d * 0.42, d * 0.92);
+  cam.lookAt(camFx, 2.7, 0);
+}
+function resize() {
+  const w = Math.max(1, window.innerWidth), h = Math.max(1, window.innerHeight);
+  renderer.setSize(w, h, false); aspect = w / h; cam.aspect = aspect; cam.updateProjectionMatrix();
+}
+const onResize = () => resize();
+window.addEventListener('resize', onResize);
+resize();
+function loop(now) {
+  requestAnimationFrame(loop);
+  const dt = Math.min(0.05, (now - (last || now)) / 1000); last = now;
+  update(dt, now / 1000);
+  if (mic) micTick(dt);
+  renderer.render(scene, cam);
+}
+requestAnimationFrame(loop);
+
+/* ---------- sound ---------- */
+let ac = null, quietUntil = 0;
+function audio() {
+  try {
+    if (!ac) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null; ac = new AC(); }
+    if (ac.state === 'suspended') ac.resume();
+  } catch (e) { return null; }
+  return ac;
+}
+function hush(sec) { quietUntil = Math.max(quietUntil, performance.now() + sec * 1000); }
+function noise(dur) {
+  const b = ac.createBuffer(1, Math.floor(ac.sampleRate * dur), ac.sampleRate), d = b.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  const s = ac.createBufferSource(); s.buffer = b; return s;
+}
+function tone(type, f1, f2, at, dur, vol) {
+  const o = ac.createOscillator(), g = ac.createGain();
+  o.type = type; o.frequency.setValueAtTime(f1, at); o.frequency.exponentialRampToValueAtTime(f2, at + dur);
+  g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(vol, at + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+  o.connect(g); g.connect(ac.destination); o.start(at); o.stop(at + dur + 0.02);
+}
+function sfx(kind) {
+  if (!audio()) return;
+  const t = ac.currentTime;
+  try {
+    if (kind === 'whoosh' || kind === 'crash') {
+      const dur = kind === 'whoosh' ? 0.7 : 1.0, n = noise(dur), f = ac.createBiquadFilter(), g = ac.createGain();
+      if (kind === 'whoosh') { f.type = 'bandpass'; f.Q.value = 1.1; f.frequency.setValueAtTime(300, t); f.frequency.exponentialRampToValueAtTime(1500, t + 0.6); }
+      else { f.type = 'lowpass'; f.frequency.setValueAtTime(1400, t); f.frequency.exponentialRampToValueAtTime(200, t + 0.9); }
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(kind === 'whoosh' ? 0.45 : 0.8, t + 0.06); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      n.connect(f); f.connect(g); g.connect(ac.destination); n.start(t); n.stop(t + dur);
+      if (kind === 'crash') [0, 0.12, 0.25, 0.4].forEach((o) => tone('sine', 160, 60, t + o, 0.25, 0.35));
+      hush(dur + 0.1);
+    } else if (kind === 'pop') { tone('sine', 520 + Math.random() * 200, 1100, t, 0.14, 0.3); hush(0.2); }
+    else if (kind === 'oink') { tone('square', 380, 240, t, 0.16, 0.08); tone('square', 400, 260, t + 0.18, 0.14, 0.07); hush(0.4); }
+    else if (kind === 'cheer') { [523, 659, 784, 1047].forEach((f, i) => tone('triangle', f, f, t + i * 0.14, 0.22, 0.25)); hush(0.8); }
+  } catch (e) {}
+}
+function speak(text) {
+  try {
+    const ss = window.speechSynthesis; if (!ss) return;
+    ss.cancel();
+    const u = new SpeechSynthesisUtterance(text); u.lang = 'ko-KR'; u.rate = 0.95; u.pitch = 1.35;
+    ss.speak(u); hush(1.2);
+  } catch (e) {}
+}
+
+/* ---------- microphone: blow detection ---------- */
+let mic = null, floor = 0.01, above = 0, lastBlow = 0, dict = null;
+try { if (window.claude && window.claude.use) window.claude.use('dictation').then((d) => { dict = d; }).catch(() => {}); } catch (e) {}
+async function startMic() {
+  audio();
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return false;
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: false, autoGainControl: false } });
+    const src = ac.createMediaStreamSource(stream);
+    const hp = ac.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 60;
+    const an = ac.createAnalyser(); an.fftSize = 1024; an.smoothingTimeConstant = 0.2;
+    src.connect(hp); hp.connect(an);
+    mic = { stream, an, buf: new Float32Array(an.fftSize) };
+    return true;
+  } catch (e) { micErr = e && e.name || 'Error'; return false; }
+}
+let micErr = '';
+function micReason() {
+  if (!window.isSecureContext) return '이 주소에선 마이크가 막혀요. https:// 주소로 열어야 해요';
+  if (window.self !== window.top) return '이 창(아티팩트 안)에선 마이크가 막혀 있어요. 파일을 https 주소에 올려서 열어요';
+  if (micErr === 'NotAllowedError') return '마이크 권한이 꺼져 있어요. 주소창 왼쪽 자물쇠에서 마이크를 허용해 주세요';
+  if (micErr === 'NotFoundError') return '마이크를 찾지 못했어요';
+  if (micErr === 'NotReadableError') return '다른 앱이 마이크를 쓰고 있어요';
+  return '마이크를 켜지 못했어요 (' + (micErr || '지원 안 됨') + ')';
+}
+function micTick(dt) {
+  mic.an.getFloatTimeDomainData(mic.buf);
+  let sum = 0; for (let i = 0; i < mic.buf.length; i++) sum += mic.buf[i] * mic.buf[i];
+  const rms = Math.sqrt(sum / mic.buf.length);
+  if (rms < floor * 2.5) floor = floor * 0.985 + rms * 0.015;
+  const thr = Math.max(0.045, floor * 5);
+  ui.lvl.style.width = Math.min(100, (rms / (thr * 2)) * 100) + '%';
+  const now = performance.now();
+  if (now < quietUntil) { above = 0; return; }
+  if (rms > thr) {
+    above += dt;
+    if (above > 0.07 && now - lastBlow > 450) { lastBlow = now; press(Math.min(2, rms / thr - 0.5)); }
+  } else above = 0;
+}
+function micOn() {
+  ui.micBtn.classList.add('live'); ui.micBtn.setAttribute('aria-pressed', 'true');
+  ui.micTxt.textContent = '듣고 있어요'; ui.meterWrap.hidden = false;
+  ui.note.textContent = '휴대폰 아래쪽 마이크에 후~';
+}
+function startDictation() {
+  if (!dict) return false;
+  try {
+    dict.onPartial(() => { if (phase !== 'wait') press(1); });
+    dict.onFinal(() => {});
+    dict.onState(({ state }) => { if (state === 'idle' && mode === 'dict') { ui.micTxt.textContent = '다시 듣기'; ui.micBtn.classList.remove('live'); } });
+    dict.start().catch(() => { ui.note.textContent = '마이크를 쓸 수 없어요. 눌러서 놀아요'; });
+    mode = 'dict';
+    ui.micBtn.classList.add('live'); ui.micTxt.textContent = '"후~" 말해 봐요';
+    ui.note.textContent = '이 창에선 소리 대신 말을 알아들어요';
+    return true;
+  } catch (e) { return false; }
+}
+let mode = 'tap';
+async function askMic() {
+  if (mic) return true;
+  if (mode === 'dict' && dict) { startDictation(); return true; }
+  const viaDirect = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+  if (!viaDirect) { if (startDictation()) return true; ui.note.textContent = micReason(); return false; }
+  const ok = await startMic();
+  if (ok) { mode = 'mic'; micOn(); return true; }
+  if (dict) { ui.micTxt.textContent = '말로 "후~" 하기'; mode = 'dict'; ui.note.textContent = micReason() + ' · 버튼을 한 번 더 누르면 말로 놀 수 있어요'; }
+  else ui.note.textContent = micReason() + ' · 지금은 화면을 눌러서 놀아요';
+  return false;
+}
+
+/* ---------- input ---------- */
+function begin(withMic) {
+  $('start').hidden = true;
+  audio();
+  if (withMic) askMic();
+  later(250, startRound);
+}
+$('goMic').addEventListener('click', () => begin(true));
+$('goTap').addEventListener('click', () => begin(false));
+ui.micBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
+ui.micBtn.addEventListener('click', (e) => { e.stopPropagation(); askMic(); });
+canvas.addEventListener('pointerdown', (e) => { e.preventDefault(); press(1); });
+window.addEventListener('keydown', (e) => {
+  if (e.metaKey || e.ctrlKey || e.altKey || e.key === 'Escape') return;
+  if (!$('start').hidden) { if (e.key === 'Enter' || e.key === ' ') return; begin(false); e.preventDefault(); return; }
+  if (e.target === ui.micBtn && (e.key === 'Enter' || e.key === ' ')) return;
+  e.preventDefault(); press(1);
+});
+document.addEventListener('visibilitychange', () => { if (document.hidden && ac) ac.suspend(); else if (ac) ac.resume(); });
+}
+</script>
+</body>
+</html>
